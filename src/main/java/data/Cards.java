@@ -6,7 +6,14 @@ public class Cards {
     int cardTotal;
     List<CardDetail> c;
 
-    public List<CardDetail> getCard(List<CardDetail> c){
-        return c;
+    Cards(){
+
     }
+
+    // Getters and setters
+    public int getCardTotal() { return cardTotal; }
+    public void setCardTotal(int cardTotal) { this.cardTotal = cardTotal; }
+
+    public List<CardDetail> getCards() { return c; }
+    public void setCards( List<CardDetail> cards) { this.c = cards; }
 }
