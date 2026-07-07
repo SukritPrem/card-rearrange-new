@@ -16,6 +16,7 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import service.ReArrangeCard;
 import service.Utilhelp;
 
 import java.io.File;
@@ -31,7 +32,7 @@ void main() throws ParserConfigurationException, IOException, SAXException {
 
 
     while (true) {
-        File xmlFile = new File("Input/test.xml");
+        File xmlFile = new File("Input/Configuration.xml");
 
         if (xmlFile.exists() && xmlFile.isFile()) {
             System.out.println("File found: " + xmlFile.getAbsolutePath());
@@ -46,115 +47,21 @@ void main() throws ParserConfigurationException, IOException, SAXException {
             assert listOfFiles != null;
             for (File file : listOfFiles) {
                 if (file.isFile()) {
-                    System.out.println(file.getName());
-                    List<Account> accounts = new ArrayList<>();
-                    if (file.getName().endsWith(".json")) {
-                        Cards c = mapper.readValue(file,Cards.class);
+                    System.out.println(v.getmode());
 
-                        Map<String, List<CardDetail>> cardsByAccount = c.getCards().stream()
-                                .collect(Collectors.groupingBy(CardDetail::getAccountNumber));
-
-                        for (Map.Entry<String, List<CardDetail>> entry : cardsByAccount.entrySet()) {
-                            String accountNumber = entry.getKey();
-                            List<CardDetail> cards = entry.getValue();
-
-                            Map<String, List<CardDetail>> cardsByProduct = cards.stream()
-                                    .collect(Collectors.groupingBy(CardDetail::getProductName));
-
-//                            System.out.println(accountNumber);
-
-                            List<Product> listNewProduct = new ArrayList<>();
-                            for (Map.Entry<String, List<CardDetail>> e : cardsByProduct.entrySet()) {
-                                String product = e.getKey();
-                                List<CardDetail> cardsProduct = e.getValue();
-
-//                                System.out.println(product);
-                                double sum = 0;
-                                for( int i=0; i< cardsProduct.size();i++){
-                                    CardDetail card = cardsProduct.get(i);
-                                    sum = sum + Double.parseDouble(card.getBalance());
-                                }
-                                double roundedBalance = new BigDecimal(sum)
-                                        .setScale(2, RoundingMode.HALF_UP)
-                                        .doubleValue();
-
-
-                                List<Detail> details = new ArrayList<>();
-                                for( int i=0; i< cardsProduct.size();i++){
-                                    Detail d = new Detail(cardsProduct.get(i).getCardNumber(),cardsProduct.get(i).getBalance(),Utilhelp.convertExpireDate(cardsProduct.get(i).getExpireDate()));
-                                    details.add(d);
-                                }
-
-                                Product n = new Product(product,String.valueOf(roundedBalance), details);
-                                listNewProduct.add(n);
-                            }
-
-                            Account a = new Account(accountNumber,listNewProduct);
-//
-                            accounts.add(a);
-                        }
-
-                        List<Account> accountList = accounts.stream()
-                                .sorted(Comparator.comparing(Account::getAccountNumber))
-                                .toList();
-                        accountList.forEach(k -> {
-                            // 1. Print the header account number
-                            System.out.println("Account: " + k.getAccountNumber());
-
-                            // 2. Loop and print each detail item safely
-                            k.getDetails().forEach(p -> {
-                                System.out.println("  Detail: " + p.getName());
-
-                                p.getDetails().forEach(d ->{
-                                    System.out.println(d.getCardNumber());
-                                });
-                            });
-                        });
-                        Output output = new Output(String.valueOf(accountList.size()),accountList);
+                    if (file.getName().endsWith(".json") && v.getmode() == 1) {
+                        List<Account> accounts = ReArrangeCard.covert(file);
+                        Output output = new Output(String.valueOf(accounts.size()),accounts);
 
                         File folderOutput = new File("./Output/");
                         mapper.writeValue(new File(folderOutput, file.getName()), output);
+
+                        file.delete();
+                        xmlFile.delete();
                     }
-
-
-//                    System.out.println(file.getName());
                 }
             }
 
-
-
-            System.exit(0);
-            Thread[] threads = new Thread[v.getThead()];
-
-            for (int i = 0; i < v.getThead(); i++) {
-                final int threadId = i; // Needed for reference inside the lambda
-
-                Calculate c = new Calculate();
-                threads[i] = new Thread(c);
-
-                // Start the thread execution
-                threads[i].start();
-            }
-
-
-            // 3. Optional: Wait for all threads to finish (Join loop)
-            for (int i = 0; i < v.getThead(); i++) {
-                try {
-                    threads[i].join();
-                } catch (InterruptedException e) {
-                    System.out.println("Thread initialization interrupted: " + e.getMessage());
-                }
-            }
-
-            System.out.println("All threads have finished execution.");
-
-
-//            v.show();
-            ObjectMapper objectMapper = new ObjectMapper();
-
-//            System.exit(0);
-//            xmlFile.delete();
-            break; // exit loop once found
         } else {
             System.out.println("Waiting for file...");
             try {
@@ -178,18 +85,17 @@ void main() throws ParserConfigurationException, IOException, SAXException {
                 DocumentBuilder builder = factory.newDocumentBuilder();
 
                 // Parse the XML file
-                Document document = builder.parse(file);
-                NodeList nodeList = document.getElementsByTagName("Configuration");
                 XMLvalue v = new XMLvalue();
-                for (int i = 0; i < nodeList.getLength(); i++) {
-                    Node node = nodeList.item(i);
-                    if(i == 0){
-                        v.setThread((int) node.getTextContent().charAt(i));
-                    }
-                    if(i == 1){
-                        v.setMode((int) node.getTextContent().charAt(i) );
-                    }
-                }
+
+                Document document = builder.parse(file);
+                NodeList nodeList = document.getElementsByTagName("Thread");
+                Node node = nodeList.item(0);
+                String value = node.getTextContent();
+                v.setThread((Integer.parseInt(value)));
+                nodeList = document.getElementsByTagName("Mode");
+                node = nodeList.item(0);
+                value = node.getTextContent();
+                v.setMode((Integer.parseInt(value)));
                 return v;
             }
         }
@@ -199,11 +105,11 @@ void main() throws ParserConfigurationException, IOException, SAXException {
             int mode;
 
             public void setThread(int x){
-                thread = x;
+                this.thread = x;
             }
 
             public void setMode(int x){
-                mode = x;
+                this.mode = x;
             }
 
             public int getThead(){
