@@ -1,5 +1,5 @@
 <Configuration>
-    <Thread>10</Thread>
+    <Thread>2</Thread>
     <!--
         MODE:
             1 (Default) = Each input file produces an output with the same file name

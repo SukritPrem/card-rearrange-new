@@ -137,18 +137,4 @@ void main() throws ParserConfigurationException, IOException, SAXException {
             }
         }
 
-        class ReaderJson {
-            ReaderJson(){
-
-            }
-        }
-
-        class Calculate implements Runnable {
-            @Override
-            public void run() {
-                System.out.println("Thread is running via Runnable interface.");
-            }
-        }
-
-
 

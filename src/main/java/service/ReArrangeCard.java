@@ -57,7 +57,11 @@ public class ReArrangeCard {
                     details.add(d);
                 }
 
-                Product n = new Product(product,String.valueOf(roundedBalance), details);
+                List<Detail> detailList = details.stream()
+                        .sorted(Comparator.comparing(Detail::getCardNumber))
+                        .toList();
+
+                Product n = new Product(product,String.valueOf(roundedBalance), detailList);
                 listNewProduct.add(n);
             }
 
