@@ -45,23 +45,35 @@ void main() throws ParserConfigurationException, IOException, SAXException {
             ObjectMapper mapper = new ObjectMapper();
 
             assert listOfFiles != null;
+            ExecutorService executor = Executors.newFixedThreadPool(v.getThead());
+
             for (File file : listOfFiles) {
                 if (file.isFile()) {
-                    System.out.println(v.getmode());
+//                    System.out.println(v.getmode());
+                    executor.submit(()->{
+                        System.out.println("[" + Thread.currentThread().getName() + "]");
+                        if (file.getName().endsWith(".json") && v.getmode() == 1) {
+                            List<Account> accounts = null;
+                            try {
+                                accounts = ReArrangeCard.covert(file);
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+                            Output output = new Output(String.valueOf(accounts.size()),accounts);
+                            File folderOutput = new File("./Output/");
+                            try {
+                                mapper.writeValue(new File(folderOutput, file.getName()), output);
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+                            file.delete();
+                            xmlFile.delete();
+                        }
+                    });
 
-                    if (file.getName().endsWith(".json") && v.getmode() == 1) {
-                        List<Account> accounts = ReArrangeCard.covert(file);
-                        Output output = new Output(String.valueOf(accounts.size()),accounts);
-
-                        File folderOutput = new File("./Output/");
-                        mapper.writeValue(new File(folderOutput, file.getName()), output);
-
-                        file.delete();
-                        xmlFile.delete();
-                    }
                 }
             }
-
+            executor.shutdown();
         } else {
             System.out.println("Waiting for file...");
             try {
